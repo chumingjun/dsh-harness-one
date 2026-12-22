@@ -518,47 +518,22 @@ window.__ModuleLoader__.load({
 			if (d.toDateString() === now.toDateString()) return "今天 " + hm;
 			return d.getMonth() + 1 + "月" + d.getDate() + "日 " + hm;
 		}
-		// ---- 设置导航图标注入 ----
-		// 官方 ui-settings-general 的 navIcon 是编译期写死的 id→图标映射，第三方 section
-		// 统一回退齿轮且无扩展口（SlotMap 只有 id/order/label）。DOM 最小补丁：定位文本
-		// 精确等于「飞书账号」的导航按钮，前置一枚 16px 描边 currentColor 的自绘 SVG。
-		var NAV_ICON_MARK = "data-larka-nav-icon";
-		function startSettingsNavIcon(labelText, svgMarkup) {
-			// 非 DOM 宿主（单测加载 bundle）直接跳过
-			if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
-			// 官方行内的回退齿轮不删除（React 自己的节点）——纯 CSS 隐藏，避免 reconcile 冲突
-			if (!document.getElementById("larka-nav-icon-style")) {
-				var styleEl = document.createElement("style");
-				styleEl.id = "larka-nav-icon-style";
-				styleEl.textContent =
-					'button[' + NAV_ICON_MARK + '="seen"] > svg:first-of-type { display:none !important; }';
-				document.head.appendChild(styleEl);
-			}
-			var scheduled = false;
-			var scan = function () {
-				scheduled = false;
-				if (!document.body) return;
-				var buttons = document.getElementsByTagName("button");
-				for (var i = 0; i < buttons.length; i++) {
-					var btn = buttons[i];
-					if (btn.getAttribute(NAV_ICON_MARK)) continue;
-					if ((btn.textContent || "").trim() !== labelText) continue;
-					btn.setAttribute(NAV_ICON_MARK, "seen");
-					if (btn.querySelector("[" + NAV_ICON_MARK + "='icon']")) continue;
-					var holder = document.createElement("span");
-					holder.setAttribute(NAV_ICON_MARK, "icon");
-					holder.style.cssText = "flex:none;display:inline-flex;width:16px;height:16px;";
-					holder.innerHTML = svgMarkup;
-					btn.insertBefore(holder, btn.firstChild);
-				}
+		// ---- 设置导航图标（官方 settings.section.icon slot）----
+		// 0.3.x 宿主提供官方 settings.section.icon slot：注册 id 与 settings.section
+		// 一致即可顶掉官方齿轮 fallback（按钮与文字仍由宿主渲染）。旧实现是
+		// MutationObserver 定位导航按钮前插自绘 SVG + CSS 隐藏 >svg:first-of-type，
+		// 0.3.x 把官方图标包进 span 后该选择器不再命中，齿轮与自绘图标同屏成双
+		// 图标，故整体废弃。尚无该 slot 的旧宿主注入后无人消费、静默保持齿轮，
+		// 属可接受降级。
+		function settingsNavIcon(markup) {
+			return function SettingsNavIcon(props) {
+				var size = Number(props && props.size) || 16;
+				return react.createElement("span", {
+					"aria-hidden": "true",
+					style: { flex: "none", display: "inline-flex", width: size + "px", height: size + "px" },
+					dangerouslySetInnerHTML: { __html: markup },
+				});
 			};
-			var schedule = function () {
-				if (scheduled) return;
-				scheduled = true;
-				requestAnimationFrame(scan);
-			};
-			if (document.body) schedule();
-			new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
 		}
 		// 飞书账号导航图标：官方 Lark 鸟形 brand mark 单色剪影
 		// （path 数据取自 dashboard-icons 的 lark.svg，坐标精简到 0.1 位）
@@ -567,7 +542,12 @@ window.__ModuleLoader__.load({
 
 		function apply(ctx) {
 			ensureDotStyle();
-			startSettingsNavIcon("飞书账号", LARK_NAV_ICON_SVG);
+			// 设置导航行图标：id 与下面 settings.section 的 'lark-auth' 一致，
+			// 宿主按 id 取用，注册了就不画齿轮 fallback（见设置导航图标段注释）
+			ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
+				name: "settings.section.icon",
+				id: "lark-auth",
+			}, settingsNavIcon(LARK_NAV_ICON_SVG)));
 			// 1) 设置面板「飞书账号」section（无 locale 字典时 label 用字符串）
 			ctx.slots.inject("settings.section", () => ctx.slots.register({
 				name: "settings.section",

@@ -33,7 +33,10 @@ jobs:
 
       - name: install dsh (for boot-smoke)
         run: |
-          npm i -g @deepseek-ai/dsh pnpm@10.34.5
+          # 显式 @latest：裸包名的隐式 * 范围不匹配 prerelease 版本（该包全部为
+          # -rc/-alpha 号），2026-12-22 起在 runner 上稳定炸 ETARGET，0.13.0 时期
+          # 能过属侥幸
+          npm i -g @deepseek-ai/dsh@latest pnpm@10.34.5
           npm --prefix web install --no-audit --no-fund
 
       - name: pack

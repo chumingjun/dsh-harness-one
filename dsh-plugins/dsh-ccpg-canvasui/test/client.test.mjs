@@ -143,6 +143,7 @@ client.apply({
 });
 assert.deepEqual(injectedSlots, [
   "settings.section",
+  "settings.section.icon", // 设置导航行图标（id 与 section 一致，替换齿轮 fallback）
   "conversation.input.dock", // #106 绑定胶囊
   "conversation.input.dock", // #105 确认条
   "conversation.input.dock", // #101 示例条
