@@ -24,7 +24,7 @@ jobs:
           # 发版 runner 用 24：boot-smoke 要真起最新 @deepseek-ai/dsh，
           # 其依赖 dsh-session-persistence-jsonl 用 node:zlib 的 zstd API（22.15+ 才有），
           # 22.15 下 boot 即 SyntaxError。仓库 engines 最低支持为 >=22.15。
-          node-version: 24.15
+          node-version: 24.22.3
           registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: |
