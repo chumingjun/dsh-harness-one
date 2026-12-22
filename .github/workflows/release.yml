@@ -33,10 +33,11 @@ jobs:
 
       - name: install dsh (for boot-smoke)
         run: |
-          # 显式 @latest：裸包名的隐式 * 范围不匹配 prerelease 版本（该包全部为
-          # -rc/-alpha 号），2026-12-22 起在 runner 上稳定炸 ETARGET，0.13.0 时期
-          # 能过属侥幸
-          npm i -g @deepseek-ai/dsh@latest pnpm@10.34.5
+          # 钉 0.2.2-rc.5：本机 boot-smoke 验证过的组合。rc.4 的 plugin add 语义
+          # 变了，setup.sh --one 的 better-sidebar vendor 装入在其上静默漏装
+          # （v0.13.1 两次流水线失败签名）；rc.4 兼容另立任务跟进。裸包名的隐式
+          # * 范围不匹配 prerelease，写显式版本同时规避。
+          npm i -g @deepseek-ai/dsh@0.2.2-rc.5 pnpm@10.34.5
           npm --prefix web install --no-audit --no-fund
 
       - name: pack
